@@ -1,0 +1,109 @@
+#- name: locales
+#  locale_gen:
+#    name:
+#      - fr_FR.UTF-8
+#    state: present
+
+
+
+- name: check latest wifi-connect
+  uri:
+    url: https://api.github.com/repos/balena-os/wifi-connect/releases/latest
+    return_content: true
+  register: wifi_connect_latest
+
+- name: "installing wifi-connect {{ wifi_connect_latest.json.tag_name }}"
+  loop: "{{ wifi_connect_latest.json.assets }}"
+  when: "'wifi-connect-armv7-unknown-linux-gnueabihf.tar.gz' in item.name"
+  unarchive:
+    remote_src: yes
+    src: "{{ item.browser_download_url }}"
+    dest: "/usr/local/sbin/"
+    keep_newer: yes
+
+
+- name: Install required packages
+  apt:
+    name: "{{ photoFrame_packages }}"
+    state: present
+    update_cache: yes
+
+- name: copy xorg
+  copy:
+    src: xorg.conf
+    dest: /etc/X11/
+
+- name: autologin
+  lineinfile:
+    dest: /etc/lightdm/lightdm.conf
+    backup: no
+    regexp: '^#autologin-user='
+    line: 'autologin-user=chip'
+
+- name: disable screen saver
+  lineinfile:
+    dest: /etc/lightdm/lightdm.conf
+    backup: no
+    regexp: '^#xserver-command'
+    line: 'xserver-command=X -s 0 -dpms'
+
+
+- name: copy files for WIFI image
+  copy:
+    src: WIFI.png
+    dest: /home/chip/
+
+- name: photoFrame directory
+  file:
+    path: /home/chip/photoFrame
+    state: directory
+    owner: chip
+    group: chip
+
+####***************************** TODO DO
+- name: todo improve work image
+  copy:
+    src: test.jpg
+    dest: /home/chip/
+
+- name: script photoFrame
+  copy:
+    src: photoFrame.sh
+    dest: /home/chip/
+    mode: '0755'
+
+- name: Copy photoFrame services
+  copy:
+    src: photoFrame.service
+    dest: /lib/systemd/system/photoFrame.service
+    owner: root
+    group: root
+    mode: '0644'
+  notify:
+    - reload systemctl
+
+- meta: flush_handlers
+
+- name: start photoFrame service
+  service:
+    name: photoFrame.service
+    state: stopped
+    enabled: false
+
+
+- name: stop dhcpcd
+  service:
+    name: dhcpcd.service
+    state: stopped
+    enabled: false
+
+
+
+#- name: reboot
+#  reboot:
+#    post_reboot_delay: 120
+#  retries: 5
+#  delay: 60
+
+
+

@@ -1,0 +1,7 @@
+photoFrame_packages:
+    - locales
+    - lightdm
+    - ctwm
+    - feh
+    - dhcpcd
+
