@@ -4,22 +4,29 @@
 #      - fr_FR.UTF-8
 #    state: present
 
+#wifi connect did now work anymore
+#- name: check latest wifi-connect
+#  uri:
+#    url: https://api.github.com/repos/balena-os/wifi-connect/releases/latest
+#    return_content: true
+#  register: wifi_connect_latest
 
+#- name: "installing wifi-connect {{ wifi_connect_latest.json.tag_name }}"
+#  loop: "{{ wifi_connect_latest.json.assets }}"
+#  when: "'wifi-connect-armv7-unknown-linux-gnueabihf.tar.gz' in item.name"
+#  unarchive:
+#    remote_src: yes
+#    src: "{{ item.browser_download_url }}"
+#    dest: "/usr/local/sbin/"
+#    keep_newer: yes
 
-- name: check latest wifi-connect
-  uri:
-    url: https://api.github.com/repos/balena-os/wifi-connect/releases/latest
-    return_content: true
-  register: wifi_connect_latest
+#- name: installing wifi-connect
+#  unarchive:
+#    remote_src: yes
+#    src: https://github.com/balena-os/wifi-connect/releases/download/v4.11.60/wifi-connect-armv7-unknown-linux-gnueabihf.tar.gz
+#    dest: "/usr/local/sbin/"
+#    keep_newer: yes
 
-- name: "installing wifi-connect {{ wifi_connect_latest.json.tag_name }}"
-  loop: "{{ wifi_connect_latest.json.assets }}"
-  when: "'wifi-connect-armv7-unknown-linux-gnueabihf.tar.gz' in item.name"
-  unarchive:
-    remote_src: yes
-    src: "{{ item.browser_download_url }}"
-    dest: "/usr/local/sbin/"
-    keep_newer: yes
 
 
 - name: Install required packages
@@ -47,11 +54,11 @@
     regexp: '^#xserver-command'
     line: 'xserver-command=X -s 0 -dpms'
 
-
 - name: copy files for WIFI image
   copy:
-    src: WIFI.png
+    src: instruction.png
     dest: /home/chip/
+    mode: '0644'
 
 - name: photoFrame directory
   file:
@@ -60,17 +67,69 @@
     owner: chip
     group: chip
 
-####***************************** TODO DO
-- name: todo improve work image
+- name: remove default index
+  file:
+    path: /var/www/html/index.html
+    state: absent
+
+- name: copy files for WIFI setup
   copy:
-    src: test.jpg
-    dest: /home/chip/
+    src: index.php
+    dest: /var/www/html/
+
+- name: ssh config directory
+  file:
+    path: /home/chip/.ssh
+    state: directory
+    owner: chip
+    group: chip
+
+- name: copy ssh keys is used to access distant ssh directory
+  copy:
+    src: "{{ ssh_key }}"
+    dest: /home/chip/.ssh/id_rsa
+    mode: 0600
+    owner: chip
+    group: chip
+  when: ssh_key is defined
+
+- name: Allow the www-data user to sudo
+  community.general.sudoers:
+    name: photoframe
+    state: present
+    user: www-data
+    commands:
+        - /usr/bin/nmcli
+        - /usr/bin/killall
+
+- name: script scan wifi
+  copy:
+    src: scanWifi.sh
+    dest: /usr/local/sbin/scanWifi.sh
+    mode: '0755'
+
+- name: wifi scan
+  cron:
+    name: wifi scan
+    minute: "*/5"
+    job: scanWifi.sh
 
 - name: script photoFrame
-  copy:
-    src: photoFrame.sh
-    dest: /home/chip/
+  template:
+    src: photoFrame.sh.j2
+    dest: /usr/local/sbin/photoFrame.sh
     mode: '0755'
+
+
+- name: photoFrame directory
+  file:
+    path: "/home/chip/photoFrame/{{ item.directory }}"
+    state: directory
+    owner: chip
+    group: chip
+  ignore_errors: yes
+  with_items:
+    - "{{ ssh_directory }}"
 
 - name: Copy photoFrame services
   copy:
@@ -84,26 +143,18 @@
 
 - meta: flush_handlers
 
+- name: stop and disable photoFrame service
+  service:
+    name: photoFrame.service
+    enabled: false
+    state: stopped
+
+
+
 - name: start photoFrame service
   service:
     name: photoFrame.service
-    state: stopped
-    enabled: false
-
-
-- name: stop dhcpcd
-  service:
-    name: dhcpcd.service
-    state: stopped
-    enabled: false
-
-
-
-#- name: reboot
-#  reboot:
-#    post_reboot_delay: 120
-#  retries: 5
-#  delay: 60
-
+    state: started
+    enabled: true
 
 

@@ -1,4 +1,4 @@
-filesList:
-    - WIFI.png #used to config wifi
-    - photoFrame.sh
-    - test.jpg
+#ssh_key:
+
+
+ssh_directory: []

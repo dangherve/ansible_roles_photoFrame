@@ -4,4 +4,9 @@ photoFrame_packages:
     - ctwm
     - feh
     - dhcpcd
-
+#for wifi config
+    - apache2
+    - php
+    - iw
+# netwok folder use to mount drobpox since server
+    - sshfs

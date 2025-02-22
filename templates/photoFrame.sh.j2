@@ -1,0 +1,35 @@
+#!/bin/bash
+
+
+
+#while( true ); do
+
+    nmcli connection show --active |grep wifi |grep -v photoFrame
+
+
+#feh option
+#z randomize
+#F full screen
+#s stretch
+#r recursive
+#D slide show delay
+#Y hide pointer
+#--auto-rotate no active feature is disable
+
+    if [ $? -ne 0 ]; then
+#        wifi-connect
+        nmcli device wifi hotspot con-name photoFrame ssid photoFrame password photoFrame
+        su chip -l  -c "DISPLAY=:0 /usr/bin/feh -sZFY /home/chip/instruction.png"
+    else
+{% if ssh_directory is defined and ssh_directory|length > 0 %}
+{% for item in ssh_directory %}
+        su chip -l -c "sshfs  -o StrictHostKeyChecking=no {{ item.url }} /home/chip/photoFrame/{{ item.directory }}"
+{% endfor %}
+{% endif %}
+        su chip -l -c "DISPLAY=:0 /usr/bin/feh -zsdrZFY -D 15   /home/chip/photoFrame"
+    fi
+#done
+
+
+
+
