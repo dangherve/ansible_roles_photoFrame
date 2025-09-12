@@ -39,13 +39,14 @@
   copy:
     src: xorg.conf
     dest: /etc/X11/
+  when: chip is defined
 
 - name: autologin
   lineinfile:
     dest: /etc/lightdm/lightdm.conf
     backup: no
     regexp: '^#autologin-user='
-    line: 'autologin-user=chip'
+    line: "autologin-user={{ photoFrameUser }}"
 
 - name: disable screen saver
   lineinfile:
@@ -57,15 +58,15 @@
 - name: copy files for WIFI image
   copy:
     src: instruction.png
-    dest: /home/chip/
+    dest: "/home/{{ photoFrameUser }}/"
     mode: '0644'
 
 - name: photoFrame directory
   file:
-    path: /home/chip/photoFrame
+    path: "/home/{{ photoFrameUser }}/photoFrame"
     state: directory
-    owner: chip
-    group: chip
+    owner: "{{ photoFrameUser }}"
+    group: "{{ photoFrameUser }}"
 
 - name: remove default index
   file:
@@ -79,18 +80,18 @@
 
 - name: ssh config directory
   file:
-    path: /home/chip/.ssh
+    path: "/home/{{ photoFrameUser }}/.ssh"
     state: directory
-    owner: chip
-    group: chip
+    owner: "{{ photoFrameUser }}"
+    group: "{{ photoFrameUser }}"
 
 - name: copy ssh keys is used to access distant ssh directory
   copy:
     src: "{{ ssh_key }}"
-    dest: /home/chip/.ssh/id_rsa
+    dest: "/home/{{ photoFrameUser }}/.ssh/id_rsa"
     mode: 0600
-    owner: chip
-    group: chip
+    owner: "{{ photoFrameUser }}"
+    group: "{{ photoFrameUser }}"
   when: ssh_key is defined
 
 - name: Allow the www-data user to sudo
@@ -102,11 +103,18 @@
         - /usr/bin/nmcli
         - /usr/bin/killall
 
+- name: script recursifFeh
+  copy:
+    src: recursifFeh.sh
+    dest: /usr/local/sbin/recursifFeh.sh
+    mode: '0755'
+
 - name: script scan wifi
   copy:
     src: scanWifi.sh
     dest: /usr/local/sbin/scanWifi.sh
     mode: '0755'
+
 
 - name: wifi scan
   cron:
@@ -123,10 +131,10 @@
 
 - name: photoFrame directory
   file:
-    path: "/home/chip/photoFrame/{{ item.directory }}"
+    path: "/home/{{ photoFrameUser }}/photoFrame/{{ item.directory }}"
     state: directory
-    owner: chip
-    group: chip
+    owner: "{{ photoFrameUser }}"
+    group: "{{ photoFrameUser }}"
   ignore_errors: yes
   with_items:
     - "{{ ssh_directory }}"

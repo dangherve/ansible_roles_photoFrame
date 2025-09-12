@@ -10,3 +10,5 @@ photoFrame_packages:
     - iw
 # netwok folder use to mount drobpox since server
     - sshfs
+    - sudo
+    - network-manager

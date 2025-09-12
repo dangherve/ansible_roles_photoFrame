@@ -1,11 +1,8 @@
 #!/bin/bash
 
-
-
 #while( true ); do
 
     nmcli connection show --active |grep wifi |grep -v photoFrame
-
 
 #feh option
 #z randomize
@@ -15,20 +12,27 @@
 #D slide show delay
 #Y hide pointer
 #--auto-rotate no active feature is disable
+#d filename on top lef
+# --on-last-slide quit
 
     if [ $? -ne 0 ]; then
 #        wifi-connect
         nmcli device wifi hotspot con-name photoFrame ssid photoFrame password photoFrame
-        su chip -l  -c "DISPLAY=:0 /usr/bin/feh -sZFY /home/chip/instruction.png"
+        su "{{ photoFrameUser }}" -l  -c "DISPLAY=:0 /usr/bin/feh -sZFY /home/{{ photoFrameUser }}/instruction.png"
     else
 {% if ssh_directory is defined and ssh_directory|length > 0 %}
 {% for item in ssh_directory %}
-        su chip -l -c "sshfs  -o StrictHostKeyChecking=no {{ item.url }} /home/chip/photoFrame/{{ item.directory }}"
+        su "{{ photoFrameUser }}" -l -c "sshfs  -o StrictHostKeyChecking=no {{ item.url }} /home/{{ photoFrameUser }}/photoFrame/{{ item.directory }}"
 {% endfor %}
 {% endif %}
-        su chip -l -c "DISPLAY=:0 /usr/bin/feh -zsdrZFY -D 15   /home/chip/photoFrame"
+
+{% if recursiveFeh is defined %}
+        su "{{ photoFrameUser }}" -l -c "/usr/local/sbin/recursifFeh.sh /home/{{ photoFrameUser }}/photoFrame"
+{% else %}
+        su "{{ photoFrameUser }}" -l -c "DISPLAY=:0 /usr/bin/feh -zsdrZFY  -D 15   /home/{{ photoFrameUser }}/photoFrame"
+{% endif %}
     fi
-#done
+#done --bg-fill
 
 
 
